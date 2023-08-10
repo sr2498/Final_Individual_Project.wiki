@@ -27,104 +27,90 @@ Remember, Google Analytics is a powerful tool that can provide insights into how
 
 To implement Google Analytics (GA) in a minimalistic way for your Next.js project based on the directory structure you've provided, follow these steps:
 
-## Set Up Google Analytics:
+Implementing Google's Global Site Tag in Next.js
+Introduction
+In this guide, we'll walk through the steps required to integrate Google's Global Site Tag (gtag.js) with a Next.js application.
 
-Go to the Google Analytics website and set up a new property for your website if you haven't already.
-Obtain the "Measurement ID" (e.g., G-XXXXXXXXXX).
-Add the Google Analytics utility:
+Prerequisites
+An existing Next.js project.
+A Google Analytics account and a tracking ID (usually in the format UA-XXXXXXXXX).
+Steps
+Environment Variables:
 
-Create a new file named analytics.js inside the lib directory.
-javascript
+Add your Google Analytics Tracking ID to your .env.local file.
+
+makefile
 Copy code
-// lib/analytics.js
+NEXT_PUBLIC_DB_GA=YOUR_TRACKING_ID
+Google Analytics Utility:
 
-export const GA_MEASUREMENT_ID = 'G-XXXXXXXXXX'; // replace with your Measurement ID
-
-// log the pageview with their URL
-export const pageview = (url) => {
-  window.gtag('config', GA_MEASUREMENT_ID, {
-    page_path: url,
-  });
-};
-
-// log specific events happening.
-export const event = ({ action, params }) => {
-  window.gtag('event', action, params);
-};
-Modify _app.js:
-Update your _app.js in the pages directory to include the Google Analytics script and to call the pageview function every time there's a route change:
+Create a utility file, e.g., google-analytics.js in your root or a utilities folder.
 
 javascript
 Copy code
-// pages/_app.js
+export const googleAnalytics = {
+  init: () => {
+    if (typeof window !== 'undefined') {
+      const script = document.createElement('script');
+      script.src = `https://www.googletagmanager.com/gtag/js?id=${process.env.NEXT_PUBLIC_DB_GA}`;
+      script.async = true;
+      document.head.appendChild(script);
+
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () {
+        window.dataLayer.push(arguments);
+      };
+      window.gtag('js', new Date());
+      window.gtag('config', process.env.NEXT_PUBLIC_DB_GA);
+    }
+  }
+};
+Integrating with _app.js:
+
+Modify your _app.js (or _app.tsx if using TypeScript) to initialize Google Analytics on client-side navigation.
+
+javascript
+Copy code
 import { useEffect } from 'react';
 import { useRouter } from 'next/router';
-import { GA_MEASUREMENT_ID, pageview } from '../lib/analytics';
+import { googleAnalytics } from '../path-to-your/google-analytics';
 
-function MyApp({ Component, pageProps }) {
+function App ({ Component, pageProps }) {
   const router = useRouter();
 
   useEffect(() => {
-    const handleRouteChange = (url) => {
-      pageview(url);
-    };
-    // When the component is mounted, subscribe to router changes
-    // and log those page views
-    router.events.on('routeChangeComplete', handleRouteChange);
+    if (typeof window !== 'undefined') {
+      googleAnalytics.init();
 
-    // If the component is unmounted, unsubscribe from the event
-    return () => {
-      router.events.off('routeChangeComplete', handleRouteChange);
-    };
+      if (process.env.NEXT_PUBLIC_DB_GA) {
+        const handleRouteChange = (url) => {
+          window.gtag('config', process.env.NEXT_PUBLIC_DB_GA, {
+            page_path: url
+          });
+        };
+
+        router.events.on('routeChangeComplete', handleRouteChange);
+        return () => {
+          router.events.off('routeChangeComplete', handleRouteChange);
+        };
+      }
+    }
   }, [router.events]);
 
-  return <Component {...pageProps} />;
+  return (
+    <>
+      <Component {...pageProps} />
+    </>
+  );
 }
 
-export default MyApp;
-Add the Global Site Tag (gtag.js) to your app:
-For simplicity, you can add the Global Site Tag directly in your _document.js. If you don't have a _document.js file yet, create one in the pages directory:
+export default App;
+Testing:
 
-javascript
-Copy code
-// pages/_document.js
-import Document, { Html, Head, Main, NextScript } from 'next/document';
-import { GA_MEASUREMENT_ID } from '../lib/analytics';
+After implementing the above steps, you should run your Next.js app (using npm run dev or a similar script) and navigate through the pages.
 
-class MyDocument extends Document {
-  render() {
-    return (
-      <Html>
-        <Head>
-          {/* Global Site Tag (gtag.js) - Google Analytics */}
-          {
-            GA_MEASUREMENT_ID && (
-              <>
-                <script async src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}></script>
-                <script
-                  dangerouslySetInnerHTML={{
-                    __html: `
-                      window.dataLayer = window.dataLayer || [];
-                      function gtag(){dataLayer.push(arguments);}
-                      gtag('js', new Date());
-                      gtag('config', '${GA_MEASUREMENT_ID}', {
-                        page_path: window.location.pathname,
-                      });
-                    `
-                  }}
-                />
-              </>
-            )
-          }
-        </Head>
-        <body>
-          <Main />
-          <NextScript />
-        </body>
-      </Html>
-    );
-  }
-}
+Verify that the Google Analytics tag is firing correctly by inspecting the Network tab in your browser's developer tools or by using tools like Google's [Tag Assistant](https://chrome.google.com/webstore/detail/tag-assistant-legacy-by-g/kejbdjndbnbjgmefkgdddjlbokphdefk).
 
-export default MyDocument;
-That's it! With these changes, you should now have a basic Google Analytics integration for your Next.js application. Remember to replace 'G-XXXXXXXXXX' with your actual Measurement ID.
+Deployment:
+
+Before deploying, always ensure to run a production build (npm run build) and test your application in a production-like environment.
