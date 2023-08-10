@@ -5,6 +5,10 @@ to set up Google Analytics for your Node.js application (or any web application 
 Sign Up/Log In:
 
 If you don't already have a Google Analytics account, you'll need to create one. Go to the [Google Analytics website](https://analytics.google.com/) and sign up or log in with your Google account.
+
+![Screenshot 2023-08-10 at 7 46 51 AM](https://github.com/sr2498/Final_Individual_Project/assets/134464080/3697d4ad-5656-4728-8401-faba8361769b)
+
+
 Create a New Property:
 
 Once you're inside your Google Analytics dashboard, you can set up a new "Property" (if you haven’t already). A Property represents your app or website.
